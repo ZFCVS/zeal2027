@@ -20,9 +20,13 @@ export function tick(s,input,dt){
  let goal=s.throttle*2.7;if(climbing)goal=s.throttle<.14?-.90:goal-.70;if(mud)goal=s.throttle<.53?0:goal*.62;if(!climbing&&s.throttle<.065)goal=0;
  if(ice){goal*=.78;s.slip=clamp(s.slip+(Math.max(0,s.throttle-.55)*1.3+Math.abs(s.throttle-old)*.8-.18)*dt,0,1.1);if(s.slip>=1){s.penalty++;s.v=.15;s.slip=.18;s.cool=.65;s.events.push('skid');return s}goal*=1-.55*s.slip}else s.slip=Math.max(0,s.slip-dt);
  if(s.jump)goal=Math.max(s.jumpSpeed,2.3);
+ // Silence brakes immediately on level ground; gravity takes over on the uphill.
+ const silent=s.easyAssist&&s.throttle<=.001;
+ const soundBrake=silent&&!climbing;if(soundBrake)goal=0;
+ if(silent&&climbing&&s.v>0)s.v=0;
  if(climbing&&goal<0&&!s.rollback){s.events.push('rollback');s.rollback=true}if(!climbing||goal>=0)s.rollback=false;
  if(mud&&goal===0&&s.throttle>.06&&!s.mudWarn){s.events.push('mud');s.mudWarn=true}if(!mud||goal>0)s.mudWarn=false;
- s.v+=(goal-s.v)*(1-Math.exp(-dt*(ice?1.15:goal<s.v?6:2.8)));if(Math.abs(s.v)<.018)s.v=0;
+ if(soundBrake)s.v=0;else s.v+=(goal-s.v)*(1-Math.exp(-dt*(ice?1.15:goal<s.v?6:2.8)));if(Math.abs(s.v)<.018)s.v=0;
  if(onBridge||seesaw||wind){s.idleBridge=s.v<.16?s.idleBridge+dt:Math.max(0,s.idleBridge-dt*.9);const cap=onBridge?1.22:seesaw?1.35:1.65;let danger=Math.max(0,s.v-cap)*.85+Math.max(0,s.throttle-(wind?.72:.61))*.9;s.stress=clamp(s.stress+(danger-.17)*dt,0,1.2);s.roll=Math.sin(s.t*(wind?3:6))*(.04+s.stress*.26+s.idleBridge*.07);if(wind)s.wind=Math.sin(s.t*3)*(.08+s.stress*.42);if(s.stress>=1||s.idleBridge>=(s.easyAssist?8:4.5)){fail(onBridge?(s.idleBridge>=(s.easyAssist?8:4.5)?'bridge_stall':'bridge'):seesaw?'seesaw':'wind',onBridge?10.4:seesaw?63:112);return s}}
  else{s.stress=Math.max(0,s.stress-dt*.7);s.idleBridge=0;s.roll*=Math.exp(-8*dt);s.wind*=Math.exp(-8*dt)}
  let next=Math.max(1.7,s.x+s.v*dt);if(s.v<0&&next<HILL[0]){next=HILL[0]-.25;s.v=0}
