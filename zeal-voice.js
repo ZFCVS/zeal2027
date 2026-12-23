@@ -1,4 +1,4 @@
-import {clamp,BRIDGE,HILL,MUD,SEESAW,ICE,ROCKS,WIND,LEAP,GATES,gateOpen} from './zeal-physics.js?v=33';
+import {clamp,BRIDGE,HILL,MUD,SEESAW,ICE,ROCKS,WIND,LEAP,GATES,gateOpen} from './zeal-physics.js?v=34';
 export function percentile(values,p,fallback){if(!values.length)return fallback;const s=[...values].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)))]}
 export function analyseSignal(signal,db,rate){let sum=0,mean=0;for(const v of signal)mean+=v;mean/=signal.length;for(const v of signal)sum+=(v-mean)**2;const rms=Math.sqrt(sum/signal.length);let lo=0,total=0;for(let i=1;i<db.length;i++){const hz=i*rate/signal.length;if(hz>4500)break;const p=10**(Math.max(-115,db[i])/10);total+=p;if(hz<1600)lo+=p}let periodic=0;
  // Downsampled autocorrelation: measure repeating lip/tongue/voiced vibration.
@@ -42,7 +42,7 @@ export function assistVoiceThrottle(run,raw){
  if(near(BRIDGE,1.4)||near(SEESAW,1.4))return .36+.075*power+.19*excess;
  if(near(WIND,1.4))return .43+.09*power+.17*excess;
  if(near(ICE,1.4))return .42+.09*power+.11*excess;
- if(near(ROCKS,1.5)||x>=38&&x<46)return .38+.075*power+.16*excess;
+ if(near(ROCKS,1.5))return .38+.075*power+.16*excess;
  if(x>=HILL[0]-.8&&x<HILL[1])return .67+.19*power;
  if(near(MUD,.7))return .70+.18*power;
  return .57+.34*power;

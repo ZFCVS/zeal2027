@@ -1,5 +1,5 @@
 // Shared geometry and contact profile, in the same course coordinates.
-import {surface,BRIDGE,BUMPS,MUD,SEESAW,ROCKS,rockHeight,LEAP} from './zeal-physics.js?v=22';
+import {surface,BRIDGE,BUMPS,MUD,SEESAW,ROCKS,rockHeight,LEAP} from './zeal-physics.js?v=34';
 export const WHEEL_RADIUS=.22;
 export const BUMP_HALF=.65;
 export const BUMP_SEGMENTS=16;
@@ -12,7 +12,7 @@ export function bumpHeight(dx){
 }
 export function roadHeight(x,z=0,bridgeRoll=0,seesaw=0){
  if(x>=BRIDGE[0]&&x<=BRIDGE[1])return .005/Math.cos(bridgeRoll)-z*Math.tan(bridgeRoll);
- if(x>=SEESAW[0]&&x<=SEESAW[1])return (x-70)*Math.tan(seesaw);
+ if(x>=SEESAW[0]&&x<=SEESAW[1])return (x-(SEESAW[0]+SEESAW[1])/2)*Math.tan(seesaw);
  if(x>=ROCKS[0]&&x<=ROCKS[1])return rockHeight(x,z);
  if(x>=LEAP[1]&&x<LEAP[2])return -.68;
  if(x>=MUD[0]&&x<=MUD[1])return .027;

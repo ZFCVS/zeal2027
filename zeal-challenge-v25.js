@@ -3,11 +3,11 @@ import {SoftwareRenderer} from './zeal-software.js?v=22';
 import {VerifiedDesk} from './desk-v16.js';
 import {NativeSurface} from './native-v16.js';
 import {probeNative} from './surface-mode-v16.js';
-import {newRun,tick,stageOf,surface,gateOpen,GATES,HILL,LENGTH,score,clamp,instructionFor,jumpPose} from './zeal-physics.js?v=33';
-import {model,environment} from './zeal-art.js?v=24';
-import {contactPose} from './zeal-contact.js?v=22';
+import {newRun,tick,stageOf,surface,gateOpen,GATES,HILL,WIND,LEAP,LENGTH,score,clamp,instructionFor,jumpPose} from './zeal-physics.js?v=34';
+import {model,environment} from './zeal-art.js?v=34';
+import {contactPose} from './zeal-contact.js?v=34';
 import {SELFIE_CAMERA,selfieFov} from './zeal-framing.js?v=22';
-import {analyseSignal,calibrateEasy,newEasyDrive,easyDriveInput,easyGateWaiting,easyThrottle} from './zeal-voice.js?v=33';
+import {analyseSignal,calibrateEasy,newEasyDrive,easyDriveInput,easyGateWaiting,easyThrottle} from './zeal-voice.js?v=34';
 import {ZealRecorder} from './zeal-record-v25.js';
 import {openCommitment} from './commit-v25.js?v=27';
 import {drawCelebration,CELEBRATION_MS} from './zeal-celebration.js';
@@ -24,7 +24,7 @@ let kind='truck',run=newRun(),playing=false,paused=false,calibrating=false,input
 for(let i=0;i<25;i++){const bar=document.createElement('i');$('wave').append(bar)}
 let micSettings={noise:.004,ambient:.004,peak:.015},voiceHold=0,lastAudioAt=0,easyDrive=newEasyDrive();
 let engineSound='BRRRR',autoRecording=false,finishRecording=false,finalCommitment='',finale=false,commitPending=false;
-function chooseSound(s){engineSound=s;document.querySelector('.voice-guide strong').textContent=s+'…';document.querySelector('.voice-guide .voice-copy span').textContent=(s==='BRRRR'?'Gently vibrate your lips':'Gently roll your tongue')+'. A gentle hum moves the vehicle. Stop sound to brake; keep sounding uphill to avoid rolling back.';$('lip').setAttribute('aria-pressed',s==='BRRRR');$('tongue').setAttribute('aria-pressed',s==='DRRRR')}
+function chooseSound(s){engineSound=s;document.querySelector('.voice-guide strong').textContent=s+'…';document.querySelector('.voice-guide .voice-copy span').textContent=(s==='BRRRR'?'Gently vibrate your lips':'Gently roll your tongue')+'. A gentle hum moves the vehicle. Stop sound to brake; keep sounding uphill. The final leap carries its momentum.';$('lip').setAttribute('aria-pressed',s==='BRRRR');$('tongue').setAttribute('aria-pressed',s==='DRRRR')}
 $('lip').onclick=()=>chooseSound('BRRRR');$('tongue').onclick=()=>chooseSound('DRRRR');
 const bars=[...$('wave').children];
 const adapter={renderer,active:vehicles.truck,size:{},hideVehicle(){root.visible=false},renderXR(state,k,scale,a,hit,t){setNativePose(a,hit);draw(t,cam)},};
@@ -77,10 +77,10 @@ function markerPose(){const p=desk.pose();if(!p)return false;const {X,Y,Z,T:fT,f
  cam.matrixAutoUpdate=false;cam.matrixWorld.copy(view).invert();cam.matrixWorldInverse.copy(view);cam.matrix.copy(cam.matrixWorld);cam.matrixWorldNeedsUpdate=false;const k=Math.max(w/desk.w,h/desk.h),px=cx*k+(w-desk.w*k)/2,py=cy*k+(h-desk.h*k)/2,fx=f*k,near=.02,far=100;cam.projectionMatrix.set(2*fx/w,0,1-2*px/w,0,0,2*fx/h,2*py/h-1,0,0,0,-(far+near)/(far-near),-2*far*near/(far-near),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();return true}
 const contactVector=new T.Vector3(),inverseBody=new T.Matrix4();
 function updateArt(){const m=vehicles[kind];vehicles.truck.body.visible=kind==='truck';vehicles.bus.body.visible=kind==='bus';const pos=surface(run.x);course.update(run);if(run.fall){const q=run.fall;m.body.position.set(run.fallX,pos.y+Math.sin(Math.min(q,1)*Math.PI)*.40-Math.max(0,q-.50)*1.15,Math.min(2.0,q*1.25));m.body.rotation.set(Math.min(Math.PI*1.1,q*2.7),0,pos.pitch);m.shadow.visible=false;for(const wh of m.wheels){let r=wh.userData.rest;wh.parent.position.set(r.x,r.y,r.z)}}else{
- const pose=contactPose(run.x,kind,course.bridge.rotation.x,course.balance.rotation.z);if(run.jump||run.x>=133.9&&run.x<135||run.x>=138.5&&run.x<139.65){const j=run.jump?jumpPose(run.x):surface(run.x);pose.y=j.y;pose.pitch=j.pitch;pose.contacts=null;}if(run.x>=114&&run.x<125)pose.roll=run.roll;m.body.position.set(run.x,pose.y,run.wind*.16);m.body.rotation.set(pose.roll,0,pose.pitch);m.body.updateMatrix();inverseBody.copy(m.body.matrix).invert();m.wheels.forEach((wh,i)=>{if(pose.contacts){const c=pose.contacts[i];contactVector.set(c.x,c.y,c.z).applyMatrix4(inverseBody);wh.parent.position.copy(contactVector)}else{const r=wh.userData.rest;wh.parent.position.set(r.x,r.y,r.z)}});m.shadow.visible=Math.abs(pose.pitch)<.03&&Math.abs(pose.y)<.04
+ const pose=contactPose(run.x,kind,course.bridge.rotation.x,course.balance.rotation.z);if(run.jump||run.x>=LEAP[1]-1.1&&run.x<LEAP[1]||run.x>=LEAP[2]&&run.x<LEAP[2]+1.15){const j=run.jump?jumpPose(run.x):surface(run.x);pose.y=j.y;pose.pitch=j.pitch;pose.contacts=null;}if(run.x>=WIND[0]&&run.x<WIND[1])pose.roll=run.roll;m.body.position.set(run.x,pose.y,run.wind*.16);m.body.rotation.set(pose.roll,0,pose.pitch);m.body.updateMatrix();inverseBody.copy(m.body.matrix).invert();m.wheels.forEach((wh,i)=>{if(pose.contacts){const c=pose.contacts[i];contactVector.set(c.x,c.y,c.z).applyMatrix4(inverseBody);wh.parent.position.copy(contactVector)}else{const r=wh.userData.rest;wh.parent.position.set(r.x,r.y,r.z)}});m.shadow.visible=Math.abs(pose.pitch)<.03&&Math.abs(pose.y)<.04
  }for(const wh of m.wheels)wh.rotation.z=-run.spin;}
 function updateHUD(throttle){$('progressFill').style.width=(run.x/LENGTH*100)+'%';$('stageLabel').textContent=run.finished?'MISSION COMPLETE':playing?stageOf(run.x).toUpperCase():'CHOOSE YOUR VEHICLE';$('speed').textContent=Math.round(Math.abs(run.v)*12);$('timer').textContent=String(Math.floor(run.t/60)).padStart(2,'0')+':'+String(Math.floor(run.t%60)).padStart(2,'0');$('faults').textContent=run.penalty+' faults';const status=run.fall?'SPLASH':run.rollback?'REVERSE':run.idleBridge>1?'KEEP MOVING':run.cool>0?'WAIT':run.stress>.65?'UNSTABLE':run.stress>.24?'CAUTION':run.v>.1?'STEADY':'READY';$('stability').textContent=status;$('stability').style.color=run.stress>.65?'#E52330':run.stress>.24?'#00ABE7':'#FFFFFF';for(let i=0;i<bars.length;i++)bars[i].style.height=Math.round(3+throttle*(12+16*Math.abs(Math.sin(i*.72+run.t*8))))+'px';
- $('instruction').textContent=inputMode==='voice'?(easyGateWaiting(run)?'Brake assist · wait for green':(run.x>=HILL[0]&&run.x<HILL[1])?(!easyDrive.detected?'ROLLING BACK · make a gentle sound':'Keep sounding to climb'):!easyDrive.detected?'Gentle sound to go · silence to stop':'Drive assist · stop sound to brake'):instructionFor(run).replace('Stop sound','Release controls').replace('Make a steady engine sound','Hold Creep or Accelerate');
+ $('instruction').textContent=inputMode==='voice'?(run.jump?'Airborne · momentum carries you':easyGateWaiting(run)?'Brake assist · wait for green':(run.x>=HILL[0]&&run.x<HILL[1])?(!easyDrive.detected?'ROLLING BACK · make a gentle sound':'Keep sounding to climb'):!easyDrive.detected?'Gentle sound to go · silence to stop':'Drive assist · stop sound to brake'):instructionFor(run).replace('Stop sound','Release controls').replace('Make a steady engine sound','Hold Creep or Accelerate');
  $('mic').classList.toggle('listening',throttle>.08);if(audio){audio.playbackRate=.8+run.v*.25;audio.volume=paused?0:.20+throttle*.14}
 }
 function advance(t){let dt=Math.min(.12,Math.max(0,(t-(last||t))/1000));last=t;if(noticeUntil&&t>noticeUntil){$('notice').hidden=true;noticeUntil=0}
