@@ -1,4 +1,4 @@
-import {clamp,BRIDGE,HILL,MUD,SEESAW,ICE,ROCKS,WIND,LEAP} from './zeal-physics.js?v=30';
+import {clamp,BRIDGE,HILL,MUD,SEESAW,ICE,ROCKS,WIND,LEAP,GATES,gateOpen} from './zeal-physics.js?v=31';
 export function percentile(values,p,fallback){if(!values.length)return fallback;const s=[...values].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)))]}
 export function analyseSignal(signal,db,rate){let sum=0,mean=0;for(const v of signal)mean+=v;mean/=signal.length;for(const v of signal)sum+=(v-mean)**2;const rms=Math.sqrt(sum/signal.length);let lo=0,total=0;for(let i=1;i<db.length;i++){const hz=i*rate/signal.length;if(hz>4500)break;const p=10**(Math.max(-115,db[i])/10);total+=p;if(hz<1600)lo+=p}let periodic=0;
  // Downsampled autocorrelation: measure repeating lip/tongue/voiced vibration.
@@ -46,4 +46,39 @@ export function assistVoiceThrottle(run,raw){
  if(x>=HILL[0]-.8&&x<HILL[1])return .67+.19*power;
  if(near(MUD,.7))return .70+.18*power;
  return .57+.34*power;
+}
+
+// Very Easy: short, quiet, deliberate sounds refresh a limited drive window.
+// The input is deliberately not proportional to volume: no shouting is needed.
+export const EASY_DRIVE_SECONDS=4.5;
+export function calibrateEasy(quiet){
+ const noise=Math.max(.00012,percentile(quiet.filter(a=>Number.isFinite(a.rms)).map(a=>a.rms),.80,.001));
+ return {noise,ambient:noise,peak:noise+.0005,valid:quiet.length>0};
+}
+export function easySoundDetected(a,settings){
+ if(!a||!Number.isFinite(a.rms))return false;
+ const margin=Math.max(.000045,settings.noise*.07);
+ const above=a.rms>Math.max(.0002,settings.noise+margin);
+ // At gentle levels a vowel, hum or rumbling mouth sound is sufficient. A
+ // sustained stronger signal may also activate it without a particular pitch.
+ return above&&(a.low>=.16||a.periodic>=.17||a.rms>settings.noise+3*margin);
+}
+export function newEasyDrive(){return {remaining:0,held:0,detected:false}}
+export function easyDriveInput(a,settings,state,dt){
+ dt=clamp(dt,0,.12);
+ const heard=easySoundDetected(a,settings);
+ state.held=heard?Math.min(.20,state.held+dt):0;
+ state.detected=state.held>=.085;
+ if(state.detected)state.remaining=EASY_DRIVE_SECONDS;
+ else state.remaining=Math.max(0,state.remaining-dt);
+ if(!heard&&a.rms<=settings.noise*1.04)
+  settings.noise=clamp(settings.noise+(a.rms-settings.noise)*.004,.00012,settings.ambient*1.2);
+ return state.remaining>0?.74:0;
+}
+export function easyGateWaiting(run){
+ return GATES.some((g,i)=>!run.passed[i]&&g-1.47-run.x>=-.01&&g-1.47-run.x<1.6&&!gateOpen(run.t,i));
+}
+export function easyThrottle(run,raw){
+ if(easyGateWaiting(run))return 0;
+ return assistVoiceThrottle(run,raw);
 }
