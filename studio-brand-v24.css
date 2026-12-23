@@ -1,0 +1,10 @@
+@font-face{font-family:ZFPrometo;src:url('brand/ZFPrometo_W_Lt.woff2') format('woff2');font-weight:300 400;font-display:swap}
+@font-face{font-family:ZFPrometo;src:url('brand/ZFPrometo_W_Md.woff2') format('woff2');font-weight:500 900;font-display:swap}
+body,button,input,select{font-family:ZFPrometo,Arial,sans-serif}
+.brand-zf{display:block;object-fit:contain;width:29px;height:29px;border:0;border-radius:0}
+.brand{font-weight:500;letter-spacing:.05em}.brand b{color:#93d5f6}
+.primary{background:#0057b7;color:white;border:1px solid #93d5f670;font-weight:500}
+.secondary,.glass{font-weight:500}
+.primary{background:var(--zf-blue);color:var(--zf-white);border-color:var(--zf-cyan-50)}
+.brand b{color:var(--zf-cyan-50)}
+.glass{background:#00082899;border-color:#ACBBC570}

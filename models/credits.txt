@@ -1,0 +1,6 @@
+ZF My Leap — detailed vehicle visualization models.
+Semi Truck and Trailer, tevy.dev, CC0 1.0 Universal, v1 LOD0 + LOD2:
+https://tevy.dev/models/semi-truck
+Non-step City Bus, tevy.dev, CC0 1.0 Universal, v1 LOD0 + LOD2:
+https://tevy.dev/models/non-step-city-bus
+The models are generic commercial vehicles, not manufacturer CAD. ZF campaign markings and appearance adaptations are for this prototype.

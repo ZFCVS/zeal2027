@@ -1,0 +1,6 @@
+/* ZF Brand Guideline Basic Elements, March 2024, pages 9–14. */
+:root{
+ --zf-blue:#0057B7;--zf-dark-blue:#000828;--zf-cyan:#00ABE7;--zf-cyan-75:#2EBEEF;--zf-cyan-50:#93D5F6;--zf-cyan-25:#CEEBFC;--zf-red:#E52330;
+ --zf-gray-800:#475968;--zf-gray-500:#768E9F;--zf-gray-300:#ACBBC5;--zf-gray-100:#F0F2F4;--zf-white:#FFFFFF;--zf-black:#000000;
+ --zf-gradient:radial-gradient(ellipse farthest-corner at 8% 40px,var(--zf-blue) 0%,var(--zf-dark-blue) 80%);
+}
