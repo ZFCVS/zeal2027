@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js';
-import {BRIDGE,GATES,LENGTH,HILL,BUMPS,MUD,surface,gateOpen,SEESAW,ROCKS,LEAP,rockHeight,seesawPitch} from './zeal-physics.js?v=35';
-import {BUMP_HALF,BUMP_SEGMENTS,bumpHeight,AXLES,WHEEL_RADIUS} from './zeal-contact.js?v=35';
+import {BRIDGE,GATES,LENGTH,HILL,BUMPS,MUD,surface,gateOpen,SEESAW,ROCKS,LEAPS,rockHeight,seesawPitch} from './zeal-physics.js?v=38';
+import {BUMP_HALF,BUMP_SEGMENTS,bumpHeight,AXLES,WHEEL_RADIUS} from './zeal-contact.js?v=38';
 const C={blue:0x0057b7,cyan:0x00abe7,navy:0x000828,glass:0x132935,black:0x182028,silver:0xb4c4d0,white:0xe9f9ff,road:0x3c4954,edge:0x8c9aa1,wood:0xa77449,orange:0xff8b22,green:0x82a54c};
 const materials=new Map();
 function mat(col){if(!materials.has(col))materials.set(col,new T.MeshStandardMaterial({color:col,roughness:.69,metalness:col===C.silver?.35:.05}));return materials.get(col)}
@@ -41,22 +41,21 @@ export function environment(root){
  // coordinates used by wheel contact, without rotated-box gaps at slope joins.
  function strip(a,b,y1,y2,z1,z2,colour,depth=.24){if(b-a>1.26){const n=Math.ceil((b-a)/1.25);for(let i=0;i<n;i++){const f=i/n,g=(i+1)/n;strip(a+(b-a)*f,a+(b-a)*g,y1+(y2-y1)*f,y1+(y2-y1)*g,z1,z2,colour,depth)}return}const v=[a,y1,z1,b,y2,z1,b,y2,z2,a,y1,z2,a,y1-depth,z1,b,y2-depth,z1,b,y2-depth,z2,a,y1-depth,z2];const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex([0,3,2,0,2,1,4,5,6,4,6,7,0,1,5,0,5,4,3,7,6,3,6,2,0,4,7,0,7,3,1,2,6,1,6,5]);geo.computeVertexNormals();return place(root,geo,colour,0,0,0)}
  function road(a,b,y1=0,y2=y1){const dx=b-a,dy=y2-y1;strip(a,b,y1,y2,-.92,.92,C.road);for(const side of [-1,1]){const z=side*.87;strip(a,b,y1+.012,y2+.012,z-.0375,z+.0375,C.edge,.035)}for(let x=a+.5;x<b-.3;x+=1.12){const y=y1+(y2-y1)*(x-a)/dx;strip(x-.24,x+.24,y-dy/dx*.24+.012,y+dy/dx*.24+.012,-.0225,.0225,C.white,.012)}}
- road(0,12);road(22,24);road(24,30,0,1.68);road(30,32,1.68,1.68);road(32,37,1.68,0);road(HILL[3],SEESAW[0]);road(SEESAW[1],ROCKS[0]);road(ROCKS[1],LEAP[0]);road(LEAP[0],LEAP[1],0,.72);road(LEAP[2],LEAP[3],.72,0);road(LEAP[3],LENGTH+2);
- const balance=new T.Group();balance.position.set((SEESAW[0]+SEESAW[1])/2,0,0);root.add(balance);
- box(balance,0,-.10,0,10,.20,1.84,0x566a79);for(let x=-4.85;x<5;x+=.5){box(balance,x,.016,0,.28,.025,.055,C.white);for(const z of [-.87,.87])box(balance,x,.025,z,.48,.05,.06,C.orange)}
- box(root,(SEESAW[0]+SEESAW[1])/2,-.37,0,1.1,.65,1.6,C.navy);box(root,(SEESAW[0]+SEESAW[1])/2,-.66,0,10.5,.08,4,0x2189a4);
- for(let j=0;j<80;j++){let x=ROCKS[0]+j*.1,x2=x+.1;for(let k=0;k<4;k++){let z=-.92+k*.46,z2=z+.46,y=rockHeight(x,z+.23),y2=rockHeight(x2,z+.23);strip(x,x2,y,y2,z,z2,0x776e61,.17)}}
- box(root,(LEAP[1]+LEAP[2])/2,-.59,0,3.5,.12,4.3,0x168bb0);for(let x=LEAP[0]-2;x<LEAP[1];x+=.55){let y=surface(x).y;box(root,x,y+.035,0,.18,.04,1.66,C.cyan)}
- for(let x=LEAP[3]+.5;x<LENGTH-1;x+=.6)box(root,x,.02,0,.32,.02,.05,C.white);
-
- const water=box(root,17,-.55,0,10.6,.10,4.8,0x168bb0,.04);for(let i=0;i<18;i++)box(root,12.4+i*.54,-.486,Math.sin(i*2.4)*1.8,.32,.012,.065,0x7fe5ed);
- const bridge=new T.Group();bridge.position.set(17,0,0);root.add(bridge);
+ // Every ramp, gap and landing shares the physics coordinates.
+ let previous=0;
+ const solids=[...LEAPS.map(l=>({a:l[0],b:l[3],leap:l})),{a:BRIDGE[0],b:BRIDGE[1],bridge:true},{a:HILL[0],b:HILL[3],hill:true}].sort((a,b)=>a.a-b.a);
+ for(const o of solids){if(o.a>previous)road(previous,o.a);if(o.leap){const l=o.leap;road(l[0],l[1],0,.72);road(l[2],l[3],.72,0);box(root,(l[1]+l[2])/2,-.59,0,l[2]-l[1],.12,4.3,0x168bb0);for(let x=l[0]-1.1;x<l[1];x+=.55)box(root,x,surface(x).y+.035,0,.18,.04,1.66,C.cyan)}else if(o.hill){road(HILL[0],HILL[1],0,1.68);road(HILL[1],HILL[2],1.68,1.68);road(HILL[2],HILL[3],1.68,0)}previous=o.b}
+ road(previous,LENGTH+2);
+ const balance=new T.Group();root.add(balance);
+ const bridgeMid=(BRIDGE[0]+BRIDGE[1])/2;
+ box(root,bridgeMid,-.55,0,10.6,.10,4.8,0x168bb0,.04);for(let i=0;i<18;i++)box(root,BRIDGE[0]+.4+i*.54,-.486,Math.sin(i*2.4)*1.8,.32,.012,.065,0x7fe5ed);
+ const bridge=new T.Group();bridge.position.set(bridgeMid,0,0);root.add(bridge);
  for(let x=-4.9;x<5;x+=.29)box(bridge,x,-.055,0,.267,.12,1.68,C.wood,.012);
  for(const side of [-1,1]){for(let x=-4.8;x<=4.9;x+=2.4)box(bridge,x,.30,side*.87,.07,.64,.07,C.navy);for(let x=-3.6;x<4.9;x+=2.4){box(bridge,x,.55,side*.87,2.4,.025,.025,C.silver);box(bridge,x,.25,side*.87,2.4,.022,.022,C.silver)}}
  const gates=GATES.map((x,i)=>{const p=new T.Group();p.position.set(x,surface(x).y,0);root.add(p);for(const h of [-1,1]){box(p,0,.32,h*.94,.20,.64,.20,C.navy,.025);box(p,0,.63,h*.94,.15,.12,.16,C.orange,.025)}const arm=new T.Group();arm.position.set(0,.61,-.91);p.add(arm);box(arm,0,0,.92,.12,.17,1.84,C.white,.01);for(let j=0;j<5;j++)box(arm,.067,0,.20+j*.34,.024,.17,.18,C.orange);return arm});
  for(const x of BUMPS)for(let z=0;z<6;z++){const a=-.825+z*.275,b=a+.275,v=[],idx=[];for(let j=0;j<=BUMP_SEGMENTS;j++){const u=-BUMP_HALF+j*2*BUMP_HALF/BUMP_SEGMENTS,y=bumpHeight(u);v.push(x+u,y,a,x+u,y,b,x+u,0,a,x+u,0,b);if(j<BUMP_SEGMENTS){const i=j*4;idx.push(i,i+1,i+5,i,i+5,i+4,i,i+4,i+6,i,i+6,i+2,i+1,i+3,i+7,i+1,i+7,i+5)}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();place(root,geo,z%2?C.orange:C.black,0,0,0)}
- box(root,(MUD[0]+MUD[1])/2,.014,0,MUD[1]-MUD[0],.025,1.65,0x74513a,.01);for(let i=0;i<12;i++)box(root,MUD[0]+.2+i*.39,.027,Math.sin(i*2.2)*.55,.23,.001,.22,0x4d392d,.01);
- for(let n=0;2+n*1.68<LENGTH;n++){const x=2+n*1.68;if([BRIDGE,SEESAW,[LEAP[1],LEAP[2]]].some(([a,b])=>x>a-1&&x<b+1))continue;const s=n%2?1:-1,z=s*(1.23+(n%3)*.22);const rock=place(root,new T.DodecahedronGeometry(.23+(n%4)*.06,0),n%3===0?C.green:0x647782,x,.14,z);rock.scale.y=.72;rock.rotation.y=n*.72}
+ for(let n=0;2+n*1.68<LENGTH;n++){const x=2+n*1.68;if([BRIDGE,...LEAPS.map(l=>[l[1],l[2]])].some(([a,b])=>x>a-1&&x<b+1))continue;const side=n%2?1:-1,z=side*(1.23+(n%3)*.22);const rock=place(root,new T.DodecahedronGeometry(.23+(n%4)*.06,0),n%3===0?C.green:0x647782,x,.14,z);rock.scale.y=.72;rock.rotation.y=n*.72}
+ for(const x of [2,16,29.5,45,58.5,80]){const sign=themeSign(root,x,.95,-1.55,2.35,.69);box(root,x,.32,-1.55,.055,.64,.055,C.silver)}
  const finish=new T.Group();finish.position.set(LENGTH,0,0);root.add(finish);for(const s of [-1,1])box(finish,0,.87,s*1.12,.26,1.8,.30,C.navy,.035);box(finish,0,1.83,0,.34,.47,2.65,C.blue,.035);box(finish,-.185,1.60,0,.025,.045,2.52,C.cyan);
  const plate=new T.Group();plate.rotation.y=-Math.PI/2;plate.position.set(-.19,1.85,0);finish.add(plate);label(plate,'2027',0,0,0,1.85,.34);
  for(let j=0;j<8;j++)for(let i=0;i<2;i++)box(root,LENGTH-.3+j*.072,.013,-.81+i*.8,.07,.018,.78,(i+j)%2?C.black:C.white);
@@ -64,4 +63,10 @@ export function environment(root){
  const particles=new T.Group();root.add(particles);particles.visible=false;for(let i=0;i<45;i++)place(particles,new T.BoxGeometry(.045,.045,.045),i%3?C.cyan:C.white,0,0,0);
  const splash=new T.Group();root.add(splash);splash.visible=false;for(let i=0;i<26;i++)place(splash,new T.BoxGeometry(.07,.07,.07),i%2?0x8df4ff:0xe6ffff,0,0,0);
  return {bridge,balance,gates,particles,update(s){if(!s.finished){revealedAt=0;reveal.visible=false}else{if(!revealedAt)revealedAt=performance.now();const elapsed=(performance.now()-revealedAt)/1000;reveal.visible=elapsed>.22;reveal.scale.setScalar(Math.min(1,.15+elapsed*2.1))}balance.rotation.z=s.x>=SEESAW[0]&&s.x<SEESAW[1]?seesawPitch(s.x):0;bridge.rotation.x=s.x>=BRIDGE[0]&&s.x<BRIDGE[1]?s.roll:Math.sin(s.t*1.8)*.008;gates.forEach((arm,i)=>{const open=s.passed[i]||gateOpen(s.t,i);arm.rotation.x+=((open?-Math.PI/2:0)-arm.rotation.x)*.2});splash.visible=s.fall>.55&&s.fall<1.7;if(splash.visible)splash.children.forEach((p,i)=>{let a=i*2.4,q=s.fall-.55;p.position.set(s.fallX+Math.cos(a)*q*1.2,-.46+Math.max(0,q*2.2-q*q*2.2)*(1+(i%3)*.2),1.25+Math.sin(a)*q*1.5)});particles.visible=s.finished;if(s.finished)particles.children.forEach((p,i)=>{let a=i*2.4,elapsed=Math.min(1.8,(performance.now()-revealedAt)/1000),rad=(.27+elapsed*.65)+((i*7)%13)*.055;p.position.set(LENGTH+Math.cos(a)*rad,1+(i%10)*.13+Math.sin(elapsed*2)*.4,Math.sin(a)*rad);p.rotation.set(i*.6,i,.2*i)})}};
+}
+
+export function themeSign(parent,x,y,z,w=2.6,h=.65){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const p=c.getContext('2d');const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+ function paint(){p.clearRect(0,0,1024,256);p.fillStyle='#000828';p.fillRect(8,16,1008,224);p.fillStyle='#00ABE7';p.fillRect(8,226,1008,14);p.font='500 74px ZFPrometo, sans-serif';p.textAlign='center';p.fillStyle='white';p.fillText('Leap Forward',512,102);p.fillStyle='#93D5F6';p.fillText('with Zeal',512,192);tex.needsUpdate=true}
+ paint();document.fonts?.ready.then(paint);const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,depthWrite:false}));mesh.position.set(x,y,z);mesh.renderOrder=3;parent.add(mesh);return mesh
 }

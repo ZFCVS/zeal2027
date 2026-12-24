@@ -1,4 +1,4 @@
-import {clamp,BRIDGE,HILL,MUD,SEESAW,ROCKS,LEAP,GATES,gateOpen} from './zeal-physics.js?v=35';
+import {clamp,BRIDGE,HILL,MUD,SEESAW,ROCKS,LEAPS,GATES,BUMPS,gateOpen} from './zeal-physics.js?v=38';
 export function percentile(values,p,fallback){if(!values.length)return fallback;const s=[...values].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)))]}
 export function analyseSignal(signal,db,rate){let sum=0,mean=0;for(const v of signal)mean+=v;mean/=signal.length;for(const v of signal)sum+=(v-mean)**2;const rms=Math.sqrt(sum/signal.length);let lo=0,total=0;for(let i=1;i<db.length;i++){const hz=i*rate/signal.length;if(hz>4500)break;const p=10**(Math.max(-115,db[i])/10);total+=p;if(hz<1600)lo+=p}let periodic=0;
  // Downsampled autocorrelation: measure repeating lip/tongue/voiced vibration.
@@ -38,9 +38,9 @@ export function assistVoiceThrottle(run,raw){
  if(!Number.isFinite(raw)||raw<=.105)return 0;
  const power=clamp(raw,0,1),excess=clamp((power-.85)/.15,0,1),x=run.x;
  const near=(zone,lead=1.1)=>x>=zone[0]-lead&&x<zone[1];
- if(x>=LEAP[0]-4&&x<LEAP[2])return .86+.12*power;
+ if(LEAPS.some(l=>x>=l[0]-4&&x<l[2]))return .86+.12*power;
  if(near(BRIDGE,1.4)||near(SEESAW,1.4))return .36+.075*power+.19*excess;
- if(near(ROCKS,1.5))return .38+.075*power+.16*excess;
+ if(near(ROCKS,1.5)||x>=BUMPS[0]-1.5&&x<BUMPS.at(-1)+.9)return .38+.075*power+.16*excess;
  if(x>=HILL[0]-.8&&x<HILL[1])return .67+.19*power;
  if(near(MUD,.7))return .70+.18*power;
  return .57+.34*power;
@@ -68,7 +68,7 @@ export function easyDriveInput(a,settings,state,dt){
  state.detected=heard&&state.held>=.035;
  if(!heard&&a.rms<=settings.noise*1.04)
   settings.noise=clamp(settings.noise+(a.rms-settings.noise)*.004,.00012,settings.ambient*1.2);
- return state.detected?.74:0;
+ return state.detected?clamp(.62+(a.rms-settings.noise)/Math.max(.001,settings.noise*1.8)*.12,.64,.79):0;
 }
 export function easyGateWaiting(run){
  return GATES.some((g,i)=>!run.passed[i]&&g-1.47-run.x>=-.01&&g-1.47-run.x<1.6&&!gateOpen(run.t,i));
